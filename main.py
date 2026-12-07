@@ -35,41 +35,29 @@ def G(bm,bk,wm,wk,s):
     ms.append((src,b,0,1 if(not king and ti//9==pr)else 0,si,ti,(si,ti)))
  return ms
 def T(bm,bk,wm,wk,s,m,sc):
- src,dst,cap,pr,si,ti=m[:6]
- if s>0:
-  k=src&bk;d=-(B if k else A)[si]+(B if k or pr else A)[ti]
-  while cap:b=cap&-cap;cap^=b;d-=(D if b&wk else C)[L(b)]
-  if k:bk=(bk&~src)|dst
-  else:
-   bm&=~src
-   if pr:bk|=dst
-   else:bm|=dst
-  wm&=~m[2];wk&=~m[2]
- else:
-  k=src&wk;d=-(D if k else C)[si]+(D if k or pr else C)[ti]
-  while cap:b=cap&-cap;cap^=b;d-=(B if b&bk else A)[L(b)]
-  if k:wk=(wk&~src)|dst
-  else:
-   wm&=~src
-   if pr:wk|=dst
-   else:wm|=dst
-  bm&=~m[2];bk&=~m[2]
- return bm,bk,wm,wk,sc+d
+ src,dst,cap,pr,si,ti=m[:6];z=[bm,bk,wm,wk]
+ mi,ki,mt,kt,ot,okt=(0,1,A,B,C,D)if s>0 else(2,3,C,D,A,B)
+ k=src&z[ki];d=-(kt if k else mt)[si]+(kt if k or pr else mt)[ti]
+ while cap:b=cap&-cap;cap^=b;d-=(okt if b&z[3-ki]else ot)[L(b)]
+ z[mi]&=~src;z[ki]&=~src;z[ki if k or pr else mi]|=dst
+ z[2-mi]&=~m[2];z[3-mi]&=~m[2]
+ return*z,sc+d
 K=lambda x:x.bit_count()
 def E(bm,bk,wm,wk,sc):
  e=V&~(bm|bk|wm|wk);b=bm|bk;w=wm|wk
  return sc+11*(K((b<<8)&e)+K((b<<10)&e)+K((bk>>8)&e)+K((bk>>10)&e)-K((w>>8)&e)-K((w>>10)&e)-K((wk<<8)&e)-K((wk<<10)&e))
-N=0;TT={};RM=None
+N=0;TT={};RM=None;HIST=[0]*5184
 class X(Exception):pass
 def S(bm,bk,wm,wk,s,dep,al,be,sc,ply,nc):
  global N,RM;N+=1
- if N>30000:raise X
+ if N>15000:raise X
  if nc>=40:return 0
  ms=G(bm,bk,wm,wk,s)
  if not ms:return-10000+ply
  if dep<=3 and not ms[0][2]:
   ev=s*E(bm,bk,wm,wk,sc)+15
   if dep<=0 or ev-90*dep>=be:return ev
+ if dep>3 and not ms[0][2]:ms.sort(key=lambda m:-HIST[m[4]*72+m[5]])
  key=(bm,bk,wm,wk,s);ent=TT.get(key)
  if ent:
   if ent[0]>=dep:
@@ -89,11 +77,13 @@ def S(bm,bk,wm,wk,s,dep,al,be,sc,ply,nc):
    best,bmv=v,m
    if not ply:RM=m
   if v>a:a=v
-  if a>=be:break
+  if a>=be:
+   if not m[2]:HIST[m[4]*72+m[5]]+=dep*dep
+   break
  TT[key]=(dep,best,1 if best>=be else(-1 if best<=al else 0),bmv[:3])
  return best
 def CH(bm,bk,wm,wk,s,nc):
- global N;N=0;TT.clear();sc=0
+ global N,HIST;N=0;TT.clear();HIST=[0]*5184;sc=0
  for bb,t in((bm,A),(bk,B),(wm,C),(wk,D)):
   while bb:b=bb&-bb;sc+=t[L(b)];bb^=b
  ms=G(bm,bk,wm,wk,s)
